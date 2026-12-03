@@ -23,9 +23,28 @@ Vai do nhóm tự chia theo hai phần của lab:
 
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
-|   1 |           |      |     |
-|   2 |           |      |     |
+|   1 | Hà Văn Khánh Đạt | 2A202604074 | Environment + Verifier |
+|   2 |           |      | Dataset + README |
 |   3 |           |      |     |
+
+## Phân công chi tiết
+
+**Làm chung (~10 phút đầu):** chọn task và chốt format một mẫu dữ liệu (ví dụ `{prompt, output, verdict, reason}`). Task nên có pass rate khoảng 30–70% và chấm được bằng code.
+
+| | Người 1: Environment + Verifier | Người 2: Dataset + README |
+|---|---|---|
+| Code | `env.py`: sinh task (có seed), `reset` / `step` | `generate.py`: gọi model miễn phí, chạy k lượt mỗi task |
+| | `verifier.py`: trả PASS/FAIL kèm lý do | `filter.py`: chạy verifier, giữ PASS, ghi FAIL kèm lý do |
+| Lừa verifier | Viết 1–2 ca cố lừa (rỗng, sai format, hard-code…), ghi kết quả và cách vá | Báo lại nếu model lách được verifier khi chạy thật |
+| Output | `test_verifier.py` | `dataset.jsonl`, `stats.json` (số sinh / giữ / loại, pass rate) |
+| Tài liệu | Mục cá nhân trong TEAM.md | README một trang (số liệu, mẫu bị loại, giới hạn, lệnh chạy lại) + mục cá nhân |
+
+**Thứ tự để không phải chờ nhau:**
+
+1. Người 1 xong một verifier đơn giản trước (~30 phút).
+2. Trong lúc đó, Người 2 viết code gọi model, dùng tạm một verifier giả.
+3. Ghép verifier thật vào, chạy toàn bộ, chỉ đếm số từ output thật.
+4. 15 phút cuối: cùng điền TEAM.md và rà README, nộp 12:45–13:00.
 
 ## Cá nhân
 
