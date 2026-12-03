@@ -6,10 +6,10 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 
 ## Thông tin nhóm
 
-- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng):
-- Lớp: `L3A` / `L3B`
-- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn:
+- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): LINDAN
+- Lớp: L3B
+- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được): https://github.com/hadatttt/K5-L3B-Track3-DAY19-LINDAN-SyntheticDatasetLab
+- Task nhóm chọn: Trích xuất đơn hàng tiếng Việt thành JSON theo schema (verifier kiểm schema + giá trị khớp đáp án ẩn)
 
 ## Thành viên
 
