@@ -64,6 +64,47 @@ Task làm gì và verifier kiểm điều kiện nào. Ca đã thử lừa: veri
 
 Đường dẫn file hoặc mã commit. Một lệnh hoặc một lần chạy người khác tính lại được (số sinh, số giữ, số loại). Phần chưa chạy: ghi đúng tình trạng trong mục này và trong README.
 
+## HaVanKhanhDat-2A202604074
+
+### Phần việc phụ trách
+
+Phần 1 (environment, verifier): [env.py](env.py), [verifier.py](verifier.py), [test_verifier.py](test_verifier.py). Viết bản đầu của [generate.py](generate.py) / [filter.py](filter.py) (có model giả `--mock` để test pipeline khi chưa có API key) để Quân chạy với model thật.
+
+### Đóng góp cụ thể
+
+- **Task:** model đọc một đoạn văn tiếng Việt mô tả đơn hàng và trả về một object JSON theo schema: `order_id`, `customer {name, phone}`, `order_date`, `payment_method`, `items[] {sku, quantity, unit_price}`, `total`. Task sinh từ `(seed, level)` nên tái tạo được; đáp án đúng giữ kín trong `task["answer"]`.
+  - Level 1: 1–2 món, giá `45.000đ`, ngày `dd/mm/yyyy`.
+  - Level 2: 3–4 món + một món khách đã huỷ (bẫy).
+  - Level 3: 4–6 món, món huỷ + một món đổi số lượng; giá, số lượng, ngày viết bằng chữ.
+- **Env:** `OrderEnv.reset(seed)` trả prompt, `step(output)` gọi verifier và trả `(reward, done, info)`. Một bước.
+- **Verifier** kiểm theo thứ tự, dừng ở lỗi đầu tiên:
+  1. `PARSE`: đúng một object JSON (cho phép bọc ```` ```json ````), không chữ thừa, không trùng key, không NaN/Infinity.
+  2. `TYPE`: không có số thực (jsonschema coi `2.0` là integer nên phải chặn riêng).
+  3. `SCHEMA`: Draft 2020-12, `additionalProperties: false`, pattern, enum, `minItems`.
+  4. `TOTAL`: `total` bằng tổng `quantity * unit_price` của chính các items trong output.
+  5. `VALUE`: từng trường khớp đáp án ẩn; items so như multiset theo `sku` (không xét thứ tự), tên bỏ khoảng trắng thừa.
+- **Thử lừa verifier:** 22 ca trong `test_verifier.py`, kết quả 22/22 bị chặn đúng (không ca nào lọt). Các ca chính:
+  - JSON đúng schema nhưng bịa giá trị → `VALUE`. Đây là lý do cần đáp án ẩn; chỉ kiểm schema thì ca này lọt.
+  - Giữ lại món đã huỷ và tính lại `total` cho khớp → qua được `TOTAL` nhưng bị `VALUE` bắt ("items thừa").
+  - Trùng key `order_id`, key sau đúng → nếu chỉ dùng `json.loads` (mặc định lấy key sau) thì lọt; verifier chặn bằng `object_pairs_hook` từ chối trùng key → `PARSE`. Lỗ này được tính trước khi viết verifier, không phải phát hiện sau khi bị lách.
+  - `total` dạng `2.0` hoặc `1e3` → nếu chỉ dùng jsonschema thì lọt (nó coi `2.0` là integer); verifier chặn bằng bước `TYPE`.
+  - `quantity: true` → `SCHEMA` (jsonschema không coi bool là integer).
+  - Câu dẫn trước JSON, mảng bọc object, field thừa, ngày `dd/mm/yyyy`, payment ngoài enum, items rỗng → `PARSE` / `SCHEMA`.
+- **Với dữ liệu thật** (`gemini-3.1-flash-lite`, 180 lượt do Quân chạy): `audit.py` xác nhận 0/72 mẫu PASS khác đáp án, nên verifier không bị model lách.
+- **Giới hạn của env (phần mình):** độ khó chưa cân. Pass rate L1 100%, L2 20%, L3 0%; chỉ 2/45 task có cả PASS lẫn FAIL. Cả 108 lượt FAIL đều đúng mọi trường khác, chỉ cộng `total` sai. Tức là env đang đo khả năng tính nhẩm số lớn nhiều hơn khả năng trích xuất; bẫy món huỷ/đổi số lượng không làm khó model. Hướng sửa (chưa làm vì cần chạy lại model): giá nhỏ và tròn hơn để L2 về khoảng 30–70%, hoặc thêm level không bắt tính `total` để tách lỗi trích xuất khỏi lỗi số học. Không sửa `make_task` của các level hiện có, vì `filter.py` tái tạo task từ seed và `runs.jsonl` đã commit phải chấm lại ra đúng số.
+- Dùng AI coding assistant (Claude Code) để viết env, verifier, test và bản đầu của generate/filter.
+
+### Bằng chứng
+
+- Commit `4400e68` (env, verifier, test, generate, filter bản đầu).
+- Chạy lại:
+
+```bash
+python test_verifier.py              # 22/22 ca đúng mong đợi, thoát mã 0
+python env.py                        # in một task level 3 và đáp án ẩn
+python filter.py --runs runs.jsonl   # tính lại stats.json của Quân: khớp từng số, dataset.jsonl khớp từng byte
+```
+
 ## PhanDaoMinhQuan-<MSSV>
 
 ### Phần việc phụ trách
