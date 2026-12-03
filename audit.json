@@ -1,0 +1,16 @@
+{
+  "source": "runs.jsonl",
+  "pass_checked": 72,
+  "pass_not_equal_answer (leaked)": 0,
+  "leaked_examples": [],
+  "total_fail": 108,
+  "total_fail_by_level": {
+    "2": 48,
+    "3": 60
+  },
+  "total_fail_with_all_other_fields_correct": 108,
+  "total_gap_pct_median": 3.15,
+  "total_gap_pct_max": 21.26,
+  "outputs_in_code_fence": 0,
+  "seconds_per_call_mean": 3.77
+}

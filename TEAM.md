@@ -24,7 +24,7 @@ Vai do nhóm tự chia theo hai phần của lab:
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
 |   1 | Hà Văn Khánh Đạt | 2A202604074 | Environment + Verifier |
-|   2 |           |      | Dataset + README |
+|   2 | Phan Đào Minh Quân | <MSSV> | Dataset + README |
 |   3 |           |      |     |
 
 ## Phân công chi tiết
@@ -63,3 +63,27 @@ Task làm gì và verifier kiểm điều kiện nào. Ca đã thử lừa: veri
 ### Bằng chứng
 
 Đường dẫn file hoặc mã commit. Một lệnh hoặc một lần chạy người khác tính lại được (số sinh, số giữ, số loại). Phần chưa chạy: ghi đúng tình trạng trong mục này và trong README.
+
+## PhanDaoMinhQuan-<MSSV>
+
+### Phần việc phụ trách
+
+Phần 2 (sinh, chấm, lọc) và README: chạy [generate.py](generate.py) với model thật, [filter.py](filter.py), viết [audit.py](audit.py), [README.md](README.md). Output: [runs.jsonl](runs.jsonl), [dataset.jsonl](dataset.jsonl), [rejected.jsonl](rejected.jsonl), [stats.json](stats.json), [audit.json](audit.json), [gen.log](gen.log).
+
+### Đóng góp cụ thể
+
+- Chọn model miễn phí `gemini-3.1-flash-lite` (free tier Gemini API). Các model cũ hơn như `gemini-2.0/2.5-flash` trả 404 với tài khoản mới, nên đã cập nhật ví dụ trong `generate.py`.
+- Chạy pilot 3 task × 3 level × 2 lượt trước để đo pass rate (L1 100%, L2 33%, L3 0%) rồi mới chạy lớn. Pilot không tính vào số liệu.
+- Sửa `generate.py`: lần chạy đầu có một request bị treo hết timeout 120 s và bị ghi thành `API_ERROR`. Đã thêm thử lại khi gặp timeout, mất mạng hoặc 5xx, giảm timeout xuống 60 s, ghi thêm thời gian mỗi lượt, rồi xoá lần chạy dở và **chạy lại từ đầu**.
+- Lần chạy chính thức: **sinh 180 lượt (15 seed × 3 level × k=4), PASS 72, FAIL 108, giữ 19** sau khi bỏ 53 mẫu trùng. Loại vì `TOTAL` cả 108 lượt; 0 lỗi API.
+- **Báo lại về việc model lách verifier:** viết `audit.py` để so từng mẫu PASS với đáp án ẩn, độc lập với verifier: 0/72 khác đáp án, tức model không lách được. Audit cũng cho thấy cả 108 mẫu FAIL đều đúng mọi trường khác và chỉ cộng `total` sai (lệch trung vị 3,15%). Nghĩa là bẫy món huỷ/đổi số lượng không làm khó model này. Đã ghi phát hiện này và các giới hạn vào README.
+- Dùng AI coding assistant (Claude Code) để viết `audit.py`, sửa `generate.py` và soạn README.
+
+### Bằng chứng
+
+```bash
+python filter.py --runs runs.jsonl   # in ra stats.json: runs_total 180, pass 72, fail 108, kept_after_dedupe 19
+python audit.py  --runs runs.jsonl   # in ra audit.json: leaked 0, total_fail_with_all_other_fields_correct 108
+```
+
+Chạy lại `generate.py` sẽ cho số khác (API không nhận seed, temperature 0.7). Các số trên tính lại được chính xác từ `runs.jsonl` đã commit.

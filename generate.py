@@ -2,7 +2,7 @@
 
 Model thật: bất kỳ endpoint OpenAI-compatible miễn phí, ví dụ
   Groq:   --base-url https://api.groq.com/openai/v1 --model llama-3.1-8b-instant --key-env GROQ_API_KEY
-  Gemini: --base-url https://generativelanguage.googleapis.com/v1beta/openai --model gemini-2.0-flash --key-env GEMINI_API_KEY
+  Gemini: --base-url https://generativelanguage.googleapis.com/v1beta/openai --model gemini-3.1-flash-lite --key-env GEMINI_API_KEY
   Ollama: --base-url http://localhost:11434/v1 --model qwen2.5:3b
 Chạy thử pipeline không cần mạng: --mock (model giả, KHÔNG dùng số này trong README).
 
@@ -30,11 +30,18 @@ def call_openai_compat(base_url, model, key, prompt, temperature):
                                           "Authorization": f"Bearer {key or 'none'}"})
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 4:  # rate limit của free tier
+            # 429: rate limit của free tier; 5xx: server quá tải tạm thời
+            if (e.code == 429 or e.code >= 500) and attempt < 4:
                 time.sleep(2 ** attempt * 5)
+                continue
+            raise
+        except (TimeoutError, urllib.error.URLError) as e:  # request treo / rớt mạng
+            if attempt < 4:
+                print(f"  thử lại sau lỗi: {type(e).__name__}", flush=True)
+                time.sleep(5)
                 continue
             raise
 
@@ -85,14 +92,18 @@ def main():
                 task = make_task(seed, level)
                 for run in range(args.k):
                     try:
-                        out = (call_mock(task, rng) if args.mock else
-                               call_openai_compat(args.base_url, model, key, task["prompt"], args.temperature))
+                        t0 = time.time()
+                        if args.mock:
+                            out = call_mock(task, rng)
+                        else:
+                            out = call_openai_compat(args.base_url, model, key, task["prompt"], args.temperature)
                         err = None
                     except Exception as e:  # ghi lại lỗi gọi API, không bỏ im lặng
                         out, err = None, f"{type(e).__name__}: {e}"
                     f.write(json.dumps({"task_id": task["task_id"], "seed": seed, "level": level,
                                         "run": run, "model": model, "temperature": args.temperature,
-                                        "output": out, "api_error": err}, ensure_ascii=False) + "\n")
+                                        "output": out, "api_error": err,
+                                        "seconds": round(time.time() - t0, 1)}, ensure_ascii=False) + "\n")
                     f.flush()
                     n += 1
                 print(f"{task['task_id']}: {args.k} lượt", flush=True)
