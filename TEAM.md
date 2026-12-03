@@ -24,7 +24,7 @@ Vai do nhóm tự chia theo hai phần của lab:
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
 |   1 | Hà Văn Khánh Đạt | 2A202604074 | Environment + Verifier |
-|   2 | Phan Đào Minh Quân | <MSSV> | Dataset + README |
+|   2 | Phan Đào Minh Quân | 2A202603971 | Dataset + README |
 |   3 |           |      |     |
 
 ## Phân công chi tiết
@@ -105,7 +105,7 @@ python env.py                        # in một task level 3 và đáp án ẩn
 python filter.py --runs runs.jsonl   # tính lại stats.json của Quân: khớp từng số, dataset.jsonl khớp từng byte
 ```
 
-## PhanDaoMinhQuan-<MSSV>
+## PhanDaoMinhQuan-2A202603971
 
 ### Phần việc phụ trách
 
