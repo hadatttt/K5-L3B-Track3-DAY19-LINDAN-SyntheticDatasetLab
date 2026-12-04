@@ -9,6 +9,10 @@ Model nhận một đoạn văn mô tả đơn hàng + JSON schema, phải trả
   level 2: 3-4 món, thêm một món đã bị huỷ (bẫy)
   level 3: 4-6 món, món bị huỷ + một món đổi số lượng, giá và số lượng viết bằng chữ,
            ngày viết bằng chữ
+  level 4: bẫy giống level 3, nhưng giá tròn chục nghìn (10.000-300.000đ)
+  level 5: cấu trúc giống level 2, giá tròn chục nghìn (10.000-300.000đ)
+  Level 4-5 thêm sau khi đo: model trích xuất đúng hết, chỉ sai khi cộng nhẩm số lớn,
+  nên giảm gánh số học để độ khó rơi vào khoảng giữa. Level 1-3 giữ nguyên từng byte.
 """
 import json
 import random
@@ -78,18 +82,25 @@ def fmt_qty(q, words):
     return NUM_WORDS[q] if words and q <= 10 else str(q)
 
 
+BASE_LEVEL = {4: 3, 5: 2}        # level mới -> cấu trúc bẫy của level cũ
+ROUND_PRICE = (1, 30, 10000)     # giá 10.000-300.000đ, tròn chục nghìn
+
+
 def make_task(seed, level):
     rng = random.Random(f"{seed}-{level}")
-    words = level >= 3
-    n_items = {1: rng.randint(1, 2), 2: rng.randint(3, 4), 3: rng.randint(4, 6)}[level]
+    base = BASE_LEVEL.get(level, level)  # cấu trúc bẫy mượn từ level 1-3
+    words = base >= 3
+    n_opts = {1: rng.randint(1, 2), 2: rng.randint(3, 4), 3: rng.randint(4, 6)}
+    n_items = n_opts[base]
+    lo, hi, step = ROUND_PRICE if level in BASE_LEVEL else (10, 1500, 1000)
     picks = rng.sample(PRODUCTS, n_items + 1)  # +1 dành cho món bị huỷ
     items = [
         {"sku": sku, "name": name, "quantity": rng.randint(1, 5),
-         "unit_price": rng.randint(10, 1500) * 1000}
+         "unit_price": rng.randint(lo, hi) * step}
         for sku, name in picks[:n_items]
     ]
     cancelled = {"sku": picks[-1][0], "name": picks[-1][1], "quantity": rng.randint(1, 3),
-                 "unit_price": rng.randint(10, 1500) * 1000}
+                 "unit_price": rng.randint(lo, hi) * step}
 
     customer = {
         "name": f"{rng.choice(LAST)} {rng.choice(MID)} {rng.choice(FIRST)}",
@@ -104,7 +115,7 @@ def make_task(seed, level):
              f"đặt {date_txt}, thanh toán bằng {PAYMENTS[pay]}."]
 
     changed = None
-    if level >= 3:
+    if base >= 3:
         changed = rng.choice(items)
         old_q = changed["quantity"]
         changed["quantity"] = old_q + rng.randint(1, 3)
@@ -112,7 +123,7 @@ def make_task(seed, level):
         q = old_q if it is changed else it["quantity"]
         lines.append(f"- {fmt_qty(q, words)} {it['name']} (mã {it['sku']}), "
                      f"đơn giá {fmt_price(it['unit_price'], words)}")
-    if level >= 2:
+    if base >= 2:
         lines.append(f"- {fmt_qty(cancelled['quantity'], words)} {cancelled['name']} "
                      f"(mã {cancelled['sku']}), đơn giá {fmt_price(cancelled['unit_price'], words)}")
         lines.append(f"Sau đó khách gọi lại huỷ món {cancelled['name']} (mã {cancelled['sku']}).")

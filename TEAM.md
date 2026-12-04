@@ -91,12 +91,14 @@ Phần 1 (environment, verifier): [env.py](env.py), [verifier.py](verifier.py), 
   - `quantity: true` → `SCHEMA` (jsonschema không coi bool là integer).
   - Câu dẫn trước JSON, mảng bọc object, field thừa, ngày `dd/mm/yyyy`, payment ngoài enum, items rỗng → `PARSE` / `SCHEMA`.
 - **Với dữ liệu thật** (`gemini-3.1-flash-lite`, 180 lượt do Quân chạy): `audit.py` xác nhận 0/72 mẫu PASS khác đáp án, nên verifier không bị model lách.
-- **Giới hạn của env (phần mình):** độ khó chưa cân. Pass rate L1 100%, L2 20%, L3 0%; chỉ 2/45 task có cả PASS lẫn FAIL. Cả 108 lượt FAIL đều đúng mọi trường khác, chỉ cộng `total` sai. Tức là env đang đo khả năng tính nhẩm số lớn nhiều hơn khả năng trích xuất; bẫy món huỷ/đổi số lượng không làm khó model. Hướng sửa (chưa làm vì cần chạy lại model): giá nhỏ và tròn hơn để L2 về khoảng 30–70%, hoặc thêm level không bắt tính `total` để tách lỗi trích xuất khỏi lỗi số học. Không sửa `make_task` của các level hiện có, vì `filter.py` tái tạo task từ seed và `runs.jsonl` đã commit phải chấm lại ra đúng số.
+- **Giới hạn của env đo ở vòng 1:** độ khó chưa cân. Pass rate L1 100%, L2 20%, L3 0%; chỉ 2/45 task có cả PASS lẫn FAIL. Cả 108 lượt FAIL đều đúng mọi trường khác, chỉ cộng `total` sai, tức env đang đo khả năng tính nhẩm số lớn nhiều hơn khả năng trích xuất.
+- **Vòng 2, tự chạy model (`gemini-3.1-flash-lite`, key Gemini free tier):** thêm level 4 (bẫy như L3, giá tròn 10.000–300.000đ) và level 5 (như L2, giá tròn). Level 1–3 giữ nguyên từng byte (so 90 task trước/sau) để `runs.jsonl` vẫn chấm lại đúng số. Pilot 20 lượt (không tính) cho L4 30%, L5 30%. Chạy chính thức 120 lượt ([runs_l45.jsonl](runs_l45.jsonl)): 25 lỗi API (503, 24 ở L4), 95 lượt chấm được, PASS 28, FAIL 67, giữ 10 sau khi bỏ trùng ([l45_dataset.jsonl](l45_dataset.jsonl)). **L5: pass rate 46%, 4/15 task có cả PASS lẫn FAIL** (vòng 1: 2/45). **L4: 3%**, vẫn quá khó; pilot quá nhỏ nên đoán sai. audit: 0/28 mẫu PASS khác đáp án. Phát hiện lỗi trích xuất thật đầu tiên: `L5-S7` đọc `200.000đ` thành `20000`, bị loại nhưng mang mã `TOTAL` vì bước này đứng trước `VALUE`.
 - Dùng AI coding assistant (Claude Code) để viết env, verifier, test và bản đầu của generate/filter.
 
 ### Bằng chứng
 
 - Commit `4400e68` (env, verifier, test, generate, filter bản đầu).
+- Vòng 2: commit thêm level 4–5 và dữ liệu `runs_l45.jsonl`; chạy lại bằng `python filter.py --runs runs_l45.jsonl --prefix l45_` và `python audit.py --runs runs_l45.jsonl --out l45_audit.json`.
 - Chạy lại:
 
 ```bash

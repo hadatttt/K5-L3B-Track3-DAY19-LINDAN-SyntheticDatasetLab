@@ -1,0 +1,24 @@
+{
+  "source": "runs_l45.jsonl",
+  "models": [
+    "gemini-3.1-flash-lite"
+  ],
+  "runs_total": 120,
+  "pass": 28,
+  "fail": 92,
+  "kept_after_dedupe": 10,
+  "duplicates_dropped": 18,
+  "verdict_codes": {
+    "TOTAL": 67,
+    "OK": 28,
+    "API_ERROR": 25
+  },
+  "pass_rate_by_level": {
+    "4": 0.017,
+    "5": 0.45
+  },
+  "tasks_total": 30,
+  "tasks_mixed_pass_fail": 5,
+  "tasks_all_pass": 5,
+  "tasks_all_fail": 20
+}
